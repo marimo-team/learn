@@ -6,14 +6,15 @@ on:
     paths:
       - '**/*.py'
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   check-empty-cells:
     name: Check for empty cells in marimo notebooks
     runs-on: "${{ vars.CI_RUNNER_SMALL || 'ubuntu-latest' }}"
     steps:
-      - name: 🛑 Cancel Previous Runs
-        uses: styfle/cancel-workflow-action@85880fa0301c86cca9da44039ee3bb12d3bedbfa # 0.12.1
-
       - name: 🔄 Checkout code
         uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
 
@@ -37,4 +38,4 @@ jobs:
           echo "Empty cells look like:"
           echo "@app.cell"
           echo "def _():"
-          echo "    return" 
+          echo "    return"
