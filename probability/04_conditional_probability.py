@@ -1,11 +1,15 @@
 # /// script
-# requires-python = ">=3.10"
+# requires-python = ">=3.10,<3.15"
 # dependencies = [
 #     "marimo",
 #     "matplotlib==3.10.8",
 #     "matplotlib-venn==1.1.2",
 #     "numpy==2.4.3",
+#     "marimo-studio==0.4.1"
 # ]
+#
+# [tool.marimo-studio]
+# default = "explainer"
 # ///
 
 import marimo
@@ -21,7 +25,7 @@ def _():
 
 
 @app.cell(hide_code=True)
-def _(mo):
+def introduction(mo):
     mo.md(r"""
     # Conditional Probability
 
@@ -41,7 +45,7 @@ def _(mo):
 
 
 @app.cell(hide_code=True)
-def _(mo):
+def definition(mo):
     mo.md(r"""
     ## Definition of Conditional Probability
 
@@ -133,7 +137,8 @@ def _(mo, plt, venn3):
     green region also belong to the red region.
     """)
 
-    mo.vstack([mo.center(plt.gcf()), explanation])
+    venn_figure = plt.gcf()
+    mo.vstack([mo.center(venn_figure), explanation])
     return
 
 
@@ -163,7 +168,7 @@ def _():
     p_even_given_greater_than_3 = conditional_probability(2 / 6, 3 / 6)
     print("Example 1: Rolling a die")
     print(f"P(Even | >3) = {p_even_given_greater_than_3}")  # Should be 2/3
-    return
+    return (p_even_given_greater_than_3,)
 
 
 @app.cell
@@ -174,7 +179,7 @@ def _():
     p_heart_given_face = conditional_probability(3 / 52, 12 / 52)
     print("\nExample 2: Drawing cards")
     print(f"P(Heart | Face card) = {p_heart_given_face}")  # Should be 1/4
-    return
+    return (p_heart_given_face,)
 
 
 @app.cell
@@ -185,7 +190,7 @@ def _():
     p_a_given_study = conditional_probability(0.24, 0.40)
     print("\nExample 3: Student grades")
     print(f"P(A | Studied >3hrs) = {p_a_given_study}")  # Should be 0.6
-    return
+    return (p_a_given_study,)
 
 
 @app.cell
@@ -196,7 +201,7 @@ def _():
     p_rain_given_cloudy = conditional_probability(0.15, 0.30)
     print("\nExample 4: Weather")
     print(f"P(Rain | Cloudy) = {p_rain_given_cloudy}")  # Should be 0.5
-    return
+    return (p_rain_given_cloudy,)
 
 
 @app.cell
@@ -218,7 +223,7 @@ def _():
 
 
 @app.cell(hide_code=True)
-def _(mo):
+def conditional_paradigm(mo):
     mo.md(r"""
     ## The Conditional Paradigm
 
@@ -243,7 +248,7 @@ def _(mo):
 
 
 @app.cell(hide_code=True)
-def _(mo):
+def multiple_conditions(mo):
     mo.md(r"""
     ## Multiple Conditions
 
@@ -298,11 +303,11 @@ def _():
         multiple_conditional_probability(0.3, 0.2, 0.2)
     except ValueError as e:
         print(f"\nError case: {e}")
-    return
+    return (p_admit_given_both,)
 
 
 @app.cell(hide_code=True)
-def _(mo):
+def quiz(mo):
     mo.md(r"""
     ## 🤔 Test Your Understanding
 
@@ -332,7 +337,7 @@ def _(mo):
 
 
 @app.cell(hide_code=True)
-def _(mo):
+def summary(mo):
     mo.md(r"""
     ## Summary
 
@@ -346,6 +351,98 @@ def _(mo):
     In the next lesson, we'll explore **independence** - when knowing about one event
     tells us nothing about another.
     """)
+    return
+
+
+@app.cell(hide_code=True)
+def dice_explanation(mo, p_even_given_greater_than_3):
+    # The explainer view in studio/ shows this in the rolling a die example.
+    dice_explanation = mo.md(
+        rf"""
+        - $E$: Rolling an even number (2,4,6)
+        - $F$: Rolling a number greater than 3 (4,5,6)
+
+        $$P(E \mid F) = \frac{{P(E \cap F)}}{{P(F)}} = \frac{{2/6}}{{3/6}} = {p_even_given_greater_than_3:.3g}$$
+        """
+    )
+    return
+
+
+@app.cell(hide_code=True)
+def cards_explanation(mo, p_heart_given_face):
+    # The explainer view in studio/ shows this in the drawing cards example.
+    cards_explanation = mo.md(
+        rf"""
+        - $E$: Drawing a Heart
+        - $F$: Drawing a Face card (J,Q,K)
+
+        $$P(E \mid F) = \frac{{P(E \cap F)}}{{P(F)}} = \frac{{3/52}}{{12/52}} = {p_heart_given_face:.3g}$$
+        """
+    )
+    return
+
+
+@app.cell(hide_code=True)
+def grades_explanation(mo, p_a_given_study):
+    # The explainer view in studio/ shows this in the student grades example.
+    grades_explanation = mo.md(
+        rf"""
+        - $E$: Getting an A
+        - $F$: Studying more than 3 hours
+
+        $$P(E \mid F) = \frac{{P(E \cap F)}}{{P(F)}} = \frac{{0.24}}{{0.40}} = {p_a_given_study:.3g}$$
+        """
+    )
+    return
+
+
+@app.cell(hide_code=True)
+def weather_explanation(mo, p_rain_given_cloudy):
+    # The explainer view in studio/ shows this in the weather example.
+    weather_explanation = mo.md(
+        rf"""
+        - $E$: Raining
+        - $F$: Cloudy
+
+        $$P(E \mid F) = \frac{{P(E \cap F)}}{{P(F)}} = \frac{{0.15}}{{0.30}} = {p_rain_given_cloudy:.3g}$$
+        """
+    )
+    return
+
+
+@app.cell(hide_code=True)
+def errors_explanation(mo):
+    # The explainer view in studio/ shows this in the error cases example.
+    errors_explanation = mo.md(
+        r"""
+        - Cannot condition on impossible event: $P(F) = 0$
+
+            _Cannot condition on an impossible event_
+
+        - Intersection cannot be larger than condition: $P(E \cap F) = 0.7$, $P(F) = 0.5$
+
+            _P(E∩F) cannot be greater than P(F)_
+        """
+    )
+    return
+
+
+@app.cell(hide_code=True)
+def admissions_explanation(mo, p_admit_given_both):
+    # The explainer view in studio/ shows this in the college admissions example.
+    admissions_explanation = mo.md(
+        rf"""
+        - $E$: Getting admitted
+        - $F$: High GPA
+        - $G$: Good test scores
+
+        $$P(E \mid F,G) = \frac{{P(E \cap F \cap G)}}{{P(F \cap G)}} = \frac{{0.15}}{{0.25}} = {p_admit_given_both:.3g}$$
+
+        Error case: impossible condition, $P(E \cap F \cap G) = 0.3$, $P(F \cap G) = 0.2$
+
+        _P(E∩F∩G) cannot be greater than P(F∩G)_
+        """
+    )
     return
 
 

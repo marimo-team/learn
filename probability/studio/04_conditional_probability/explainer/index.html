@@ -1,0 +1,241 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Conditional probability · marimo learn</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/pt-sans@5/400.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/pt-sans@5/700.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource-variable/lora@5/index.css">
+    <style>
+      /* Tokens follow marimo's DESIGN.md. The accent is the Venn diagram's
+         light green for F. */
+      :root {
+        --paper: #ffffff;
+        --ink: #0f172a;
+        --muted: #64748b;
+        --rule: #e2e8f0;
+        --link: #0b68cb;
+        --f: #ccffcc;
+        --text-font: "PT Sans", system-ui, sans-serif;
+        --heading-font: "Lora Variable", Georgia, serif;
+        color-scheme: light;
+      }
+
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --paper: #181c1a;
+          --ink: #eceeed;
+          --muted: #aab2af;
+          --rule: #3b403e;
+          --link: #479bf5;
+          --f: #3a6b42;
+          color-scheme: dark;
+        }
+      }
+
+      body {
+        margin: 0;
+        background: var(--paper);
+        color: var(--ink);
+        font: 400 1rem/1.75 var(--text-font);
+      }
+
+      marimo-cell,
+      marimo-output {
+        --marimo-cell-font: var(--text-font);
+        --marimo-cell-heading-font: var(--heading-font);
+        --marimo-cell-foreground: var(--ink);
+        --marimo-cell-accent: var(--link);
+        --marimo-cell-background: transparent;
+        --marimo-cell-padding: 0;
+        --marimo-cell-content-width: 100%;
+      }
+
+      #app-shell {
+        box-sizing: border-box;
+        margin: 0 auto;
+        max-width: 72rem;
+        padding: 3.5rem 2rem 6rem;
+      }
+
+      .eyebrow {
+        color: var(--muted);
+        font-size: 0.875rem;
+        font-weight: 700;
+        margin: 0 0 1.5rem;
+      }
+
+      .reading,
+      .rules,
+      .closing {
+        display: grid;
+        gap: 2rem;
+        max-width: 42rem;
+      }
+
+      .intuition,
+      .examples,
+      .rules,
+      .closing {
+        margin-top: 6rem;
+      }
+
+      /* The diagram and its explanation side by side. */
+      .intuition {
+        align-items: start;
+        display: grid;
+        gap: 3rem;
+        grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+      }
+
+      .intuition figure {
+        margin: 0;
+      }
+
+      .examples {
+        display: grid;
+        gap: 2rem;
+      }
+
+      .example-grid {
+        display: grid;
+        gap: 2.5rem;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+
+      /* Every example conditions on an F, so each tile carries F's color. */
+      .tile {
+        border-top: 3px solid var(--f);
+        display: grid;
+        align-content: start;
+        gap: 0.5rem;
+        padding-top: 1rem;
+      }
+
+      .tile p {
+        margin: 0;
+      }
+
+      .tile-label {
+        color: var(--muted);
+        font-size: 0.75rem;
+        font-weight: 700;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+      }
+
+      .tile-question {
+        font-size: 1.125rem;
+      }
+
+      .tile.wide {
+        grid-column: 1 / -1;
+      }
+
+      @media (max-width: 960px) {
+        #app-shell {
+          padding: 2.5rem 1rem 4rem;
+        }
+
+        .intuition,
+        .example-grid {
+          grid-template-columns: minmax(0, 1fr);
+        }
+
+        .intuition,
+        .examples,
+        .rules,
+        .closing {
+          margin-top: 4rem;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main id="app-shell">
+      <p class="eyebrow">Probability · Lesson 4</p>
+
+      <article class="reading">
+        <marimo-cell name="introduction"></marimo-cell>
+        <marimo-cell name="definition"></marimo-cell>
+      </article>
+
+      <section class="intuition" aria-label="Visual intuition">
+        <figure>
+          <marimo-output value="venn_figure"></marimo-output>
+        </figure>
+        <marimo-output value="explanation"></marimo-output>
+      </section>
+
+      <section class="examples" aria-label="Worked examples">
+        <div class="example-grid">
+          <article class="tile">
+            <p class="tile-label">Rolling a die</p>
+            <p class="tile-question">P(Even | &gt;3)</p>
+            <marimo-output value="dice_explanation"></marimo-output>
+          </article>
+          <article class="tile">
+            <p class="tile-label">Drawing cards</p>
+            <p class="tile-question">P(Heart | Face card)</p>
+            <marimo-output value="cards_explanation"></marimo-output>
+          </article>
+          <article class="tile">
+            <p class="tile-label">Student grades</p>
+            <p class="tile-question">P(A | Studied &gt;3hrs)</p>
+            <marimo-output value="grades_explanation"></marimo-output>
+          </article>
+          <article class="tile">
+            <p class="tile-label">Weather</p>
+            <p class="tile-question">P(Rain | Cloudy)</p>
+            <marimo-output value="weather_explanation"></marimo-output>
+          </article>
+          <article class="tile wide">
+            <p class="tile-label">Error cases</p>
+            <marimo-output value="errors_explanation"></marimo-output>
+          </article>
+        </div>
+      </section>
+
+      <section class="rules" aria-label="Conditional rules">
+        <marimo-cell name="conditional_paradigm"></marimo-cell>
+        <marimo-cell name="multiple_conditions"></marimo-cell>
+        <article class="tile">
+          <p class="tile-label">College admissions</p>
+          <p class="tile-question">P(Admitted | High GPA, Good Scores)</p>
+          <marimo-output value="admissions_explanation"></marimo-output>
+        </article>
+      </section>
+
+      <section class="closing">
+        <marimo-cell name="quiz"></marimo-cell>
+        <marimo-cell name="summary"></marimo-cell>
+      </section>
+    </main>
+    <script type="module">
+      /** Subscribe an explicit `mo-value` host to current values and later updates. */
+      const observeMarimoValue = (host, { onValue, onError = () => {} }) => {
+        const sync = (event) => onValue(event.detail.value);
+        const fail = (event) => onError(event.detail);
+        host.addEventListener("marimo-value-updated", sync);
+        host.addEventListener("marimo-value-error", fail);
+        if (host.dataset.marimoError !== undefined) {
+          onError({
+            selector: host.getAttribute("mo-value")?.trim() ?? "",
+            code: host.dataset.marimoErrorCode,
+            message: host.dataset.marimoError,
+            hint: host.dataset.marimoDiagnosticHint,
+          });
+        } else if (host.marimoValue !== undefined) {
+          onValue(host.marimoValue);
+        }
+        return () => {
+          host.removeEventListener("marimo-value-updated", sync);
+          host.removeEventListener("marimo-value-error", fail);
+        };
+      };
+
+      document.querySelector("#app-shell")?.setAttribute("data-ready", "");
+    </script>
+  </body>
+</html>
