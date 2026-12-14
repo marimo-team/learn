@@ -1,5 +1,5 @@
 # /// script
-# requires-python = ">=3.10"
+# requires-python = ">=3.10,<3.15"
 # dependencies = [
 #     "marimo",
 #     "matplotlib==3.10.8",
@@ -7,7 +7,11 @@
 #     "numpy==2.4.3",
 #     "plotly==5.18.0",
 #     "wigglystuff==0.2.37",
+#     "marimo-studio==0.4.1",
 # ]
+#
+# [tool.marimo-studio]
+# default = "explainer"
 # ///
 
 import marimo
@@ -17,7 +21,7 @@ app = marimo.App(width="medium", app_title="Central Limit Theorem")
 
 
 @app.cell(hide_code=True)
-def _(mo):
+def introduction(mo):
     mo.md(r"""
     # Central Limit Theorem
 
@@ -42,7 +46,7 @@ def _(mo):
 
 
 @app.cell(hide_code=True)
-def _(mo):
+def theorem_statement(mo):
     mo.md(r"""
     ## Central Limit Theorem Statement
 
@@ -70,7 +74,7 @@ def _(mo):
 
 
 @app.cell(hide_code=True)
-def _(mo):
+def intuition(mo):
     mo.md(r"""
     ## Central Limit Theorem Intuition
 
@@ -94,7 +98,7 @@ def _(mo):
 
 
 @app.cell(hide_code=True)
-def _(mo):
+def single_run_button(mo):
     run_button = mo.ui.run_button(label="Run add_100_uniforms()")
 
     run_button.center()
@@ -102,7 +106,7 @@ def _(mo):
 
 
 @app.cell(hide_code=True)
-def _(mo, random, run_button):
+def single_run(mo, random, run_button):
     def add_100_uniforms():
         total = 0
         for i in range(100):
@@ -123,7 +127,7 @@ def _(mo, random, run_button):
 
 
 @app.cell(hide_code=True)
-def _(mo):
+def many_runs_intro(mo):
     mo.md(r"""
     What does total look like as a distribution? Let's calculate total many times and visualize the histogram of values it produces.
     """)
@@ -131,7 +135,7 @@ def _(mo):
 
 
 @app.cell(hide_code=True)
-def _(mo):
+def many_runs_button(mo):
     # Simulation control
     run_simulation_button = mo.ui.button(
         value=0, 
@@ -145,7 +149,7 @@ def _(mo):
 
 
 @app.cell(hide_code=True)
-def _(add_100_uniforms, go, mo, np, run_simulation_button, stats, time):
+def many_runs(add_100_uniforms, go, mo, np, run_simulation_button, stats, time):
     # store the results
     def get_simulation_results():
         if not hasattr(get_simulation_results, "results"):
@@ -251,7 +255,7 @@ def _(add_100_uniforms, go, mo, np, run_simulation_button, stats, time):
 
 
 @app.cell(hide_code=True)
-def _(mo):
+def any_distribution(mo):
     mo.md(r"""
     That is interesting! The sum of 100 independent uniforms looks normal. Is that a special property of uniforms? No! It turns out to work for almost any type of distribution (as long as the distribution has finite mean and variance).
 
@@ -266,7 +270,7 @@ def _(mo):
 
 
 @app.cell(hide_code=True)
-def _(mo):
+def continuity_correction(mo):
     mo.md(r"""
     ## Continuity Correction
 
@@ -282,7 +286,7 @@ def _(mo):
 
 
 @app.cell(hide_code=True)
-def _(mo):
+def examples_heading(mo):
     mo.md(r"""
     ## Examples
 
@@ -292,7 +296,7 @@ def _(mo):
 
 
 @app.cell(hide_code=True)
-def _(mo):
+def dice_game(mo):
     mo.md(r"""
     ### Example 1: Dice Game
 
@@ -332,7 +336,7 @@ def _(mo):
 
 
 @app.cell(hide_code=True)
-def _(create_dice_game_visualization, fig_to_image, mo):
+def dice_game_figure(create_dice_game_visualization, fig_to_image, mo):
     # Display visualization
     dice_game_fig = create_dice_game_visualization()
     dice_game_image = mo.image(fig_to_image(dice_game_fig), width="100%")
@@ -358,7 +362,7 @@ def _(create_dice_game_visualization, fig_to_image, mo):
 
 
 @app.cell(hide_code=True)
-def _(mo):
+def runtime_estimation(mo):
     mo.md(r"""
     ### Example 2: Algorithm Runtime Estimation
 
@@ -406,7 +410,7 @@ def _(mo):
 
 
 @app.cell(hide_code=True)
-def _(create_algorithm_runtime_visualization, fig_to_image, mo):
+def runtime_figure(create_algorithm_runtime_visualization, fig_to_image, mo):
     # Display visualization
     runtime_fig = create_algorithm_runtime_visualization()
     runtime_image = mo.image(fig_to_image(runtime_fig), width="100%")
@@ -430,7 +434,7 @@ def _(create_algorithm_runtime_visualization, fig_to_image, mo):
 
 
 @app.cell(hide_code=True)
-def _(mo):
+def explorer_heading(mo):
     mo.md(r"""
     ## Interactive CLT Explorer
 
@@ -446,8 +450,41 @@ def _(controls):
 
 
 @app.cell(hide_code=True)
+def explorer_distribution(distribution_type, stats):
+    # The selected distribution, shared by the explorer's figure below and the
+    # Studio view's explorer.
+    if distribution_type.value == "uniform":
+        dist_name = "Uniform(0, 1)"
+        # For uniform(0,1): mean = 0.5, variance = 1/12
+        explorer_dist = stats.uniform(0, 1)
+
+    elif distribution_type.value == "exponential":
+        rate = 1.0
+        dist_name = f"Exponential(λ={rate})"
+        # For exponential(λ): mean = 1/λ, variance = 1/λ²
+        explorer_dist = stats.expon(scale=1/rate)
+
+    elif distribution_type.value == "binomial":
+        n_param, p = 10, 0.3
+        dist_name = f"Binomial(n={n_param}, p={p})"
+        # For binomial(n,p): mean = np, variance = np(1-p)
+        explorer_dist = stats.binom(n_param, p)
+
+    elif distribution_type.value == "poisson":
+        rate = 3.0
+        dist_name = f"Poisson(λ={rate})"
+        # For poisson(λ): mean = λ, variance = λ
+        explorer_dist = stats.poisson(rate)
+
+    true_mean = float(explorer_dist.mean())
+    true_var = float(explorer_dist.var())
+    return dist_name, explorer_dist, true_mean, true_var
+
+
+@app.cell(hide_code=True)
 def _(
-    distribution_type,
+    dist_name,
+    explorer_dist,
     fig_to_image,
     mo,
     np,
@@ -456,49 +493,13 @@ def _(
     sample_size,
     sim_count_slider,
     stats,
+    true_mean,
+    true_var,
 ):
     # Run simulation when button is clicked
     if run_explorer_button.value:
-        # Set distribution parameters based on selection
-        if distribution_type.value == "uniform":
-            dist_name = "Uniform(0, 1)"
-            # For uniform(0,1): mean = 0.5, variance = 1/12
-            true_mean = 0.5
-            true_var = 1/12
-
-            # generate samples
-            def generate_sample():
-                return np.random.uniform(0, 1, sample_size.value)
-
-        elif distribution_type.value == "exponential":
-            rate = 1.0
-            dist_name = f"Exponential(λ={rate})"
-            # For exponential(λ): mean = 1/λ, variance = 1/λ²
-            true_mean = 1/rate
-            true_var = 1/(rate**2)
-
-            def generate_sample():
-                return np.random.exponential(1/rate, sample_size.value)
-
-        elif distribution_type.value == "binomial":
-            n_param, p = 10, 0.3
-            dist_name = f"Binomial(n={n_param}, p={p})"
-            # For binomial(n,p): mean = np, variance = np(1-p)
-            true_mean = n_param * p
-            true_var = n_param * p * (1-p)
-
-            def generate_sample():
-                return np.random.binomial(n_param, p, sample_size.value)
-
-        elif distribution_type.value == "poisson":
-            rate = 3.0
-            dist_name = f"Poisson(λ={rate})"
-            # For poisson(λ): mean = λ, variance = λ
-            true_mean = rate
-            true_var = rate
-
-            def generate_sample():
-                return np.random.poisson(rate, sample_size.value)
+        def generate_sample():
+            return explorer_dist.rvs(size=sample_size.value)
 
         # Generate the simulation data using a spinner for progress
         with mo.status.spinner(title="Running simulation...") as explorer_progress:
@@ -574,7 +575,53 @@ def _(
 
 
 @app.cell(hide_code=True)
-def _(mo):
+def explorer_view_data(
+    dist_name,
+    distribution_type,
+    explorer_dist,
+    np,
+    sample_size,
+    sim_count_slider,
+    true_mean,
+    true_var,
+):
+    # The Studio view's explorer animates these samples. Unlike the figure
+    # above, it updates when a control changes, so it needs no button. A fixed
+    # seed keeps the view reproducible.
+    _draws = explorer_dist.rvs(
+        size=(sim_count_slider.value, sample_size.value),
+        random_state=np.random.default_rng(0),
+    )
+    _means = _draws.mean(axis=1)
+    _discrete = distribution_type.value in ("binomial", "poisson")
+    _low, _high = explorer_dist.support()
+    if not np.isfinite(_high):
+        _high = explorer_dist.ppf(0.999)
+    if _discrete:
+        _support = np.arange(_low, _high + 1)
+        _density = explorer_dist.pmf(_support)
+    else:
+        _support = np.linspace(_low, _high, 200)
+        _density = explorer_dist.pdf(_support)
+
+    explorer_samples = {
+        "name": dist_name,
+        "discrete": _discrete,
+        "mean": true_mean,
+        "variance": true_var,
+        "n": sample_size.value,
+        "support": _support.round(4).tolist(),
+        "density": _density.round(5).tolist(),
+        "first_samples": _draws[:24].round(4).tolist(),
+        "sample_means": _means.round(5).tolist(),
+        "observed_mean": float(_means.mean()),
+        "observed_sd": float(_means.std()),
+    }
+    return (explorer_samples,)
+
+
+@app.cell(hide_code=True)
+def quiz(mo):
     mo.md(r"""
     ## 🤔 Test Your Understanding
 
@@ -831,7 +878,7 @@ def _(np, plt):
 
 
 @app.cell(hide_code=True)
-def _(mo):
+def summary(mo):
     mo.md(r"""
     ## Summary
 
@@ -860,7 +907,8 @@ def _(mo):
         stop =100,
         step=1,
         value=30,
-        label="Sample Size (n)"
+        label="Sample Size (n)",
+        show_value=True,
     )
 
     sim_count_slider = mo.ui.slider(
@@ -868,7 +916,8 @@ def _(mo):
         stop =10000,
         step=100,
         value=1000,
-        label="Number of Simulations"
+        label="Number of Simulations",
+        show_value=True,
     )
 
     run_explorer_button = mo.ui.run_button(label="Run Simulation", kind="warn")

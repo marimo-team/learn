@@ -1,0 +1,711 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Central limit theorem · marimo learn</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/pt-sans@5/400.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/pt-sans@5/700.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource-variable/lora@5/index.css">
+    <style>
+      /* Tokens follow marimo's DESIGN.md, as in the Bayes' theorem view. */
+      :root {
+        --paper: #ffffff;
+        --ink: #0f172a;
+        --muted: #64748b;
+        --rule: #e2e8f0;
+        --link: #0b68cb;
+        --source: #cbd5e1;
+        --draw: #0b68cb;
+        --mean: #1f6f80;
+        --curve: #c2410c;
+        --text-font: "PT Sans", system-ui, sans-serif;
+        --heading-font: "Lora Variable", Georgia, serif;
+        color-scheme: light;
+      }
+
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --paper: #181c1a;
+          --ink: #eceeed;
+          --muted: #aab2af;
+          --rule: #3b403e;
+          --link: #479bf5;
+          --source: #3d4542;
+          --draw: #479bf5;
+          --mean: #4fb3c4;
+          --curve: #f08a4b;
+          color-scheme: dark;
+        }
+      }
+
+      body {
+        margin: 0;
+        background: var(--paper);
+        color: var(--ink);
+        font: 400 1rem/1.75 var(--text-font);
+      }
+
+      marimo-cell,
+      marimo-output {
+        --marimo-cell-font: var(--text-font);
+        --marimo-cell-heading-font: var(--heading-font);
+        --marimo-cell-foreground: var(--ink);
+        --marimo-cell-accent: var(--link);
+        --marimo-cell-background: transparent;
+        --marimo-cell-padding: 0;
+        --marimo-cell-content-width: 100%;
+      }
+
+      #app-shell {
+        box-sizing: border-box;
+        margin: 0 auto;
+        max-width: 72rem;
+        padding: 3.5rem 2rem 6rem;
+      }
+
+      .eyebrow {
+        color: var(--muted);
+        font-size: 0.875rem;
+        font-weight: 700;
+        margin: 0 0 1.5rem;
+      }
+
+      .reading {
+        display: grid;
+        gap: 2rem;
+        max-width: 42rem;
+      }
+
+      .wide {
+        margin: 2rem 0;
+        max-width: 56rem;
+      }
+
+      section {
+        margin-top: 6rem;
+      }
+
+      /* Explorer */
+      .bench {
+        align-items: start;
+        display: grid;
+        gap: 2.5rem;
+        grid-template-areas: "figure panel";
+        grid-template-columns: minmax(0, 1fr) minmax(0, 20rem);
+        margin-top: 2rem;
+      }
+
+      .machine {
+        grid-area: figure;
+        margin: 0;
+      }
+
+      .machine svg {
+        display: block;
+        height: auto;
+        overflow: visible;
+        width: 100%;
+      }
+
+      .panel {
+        display: grid;
+        gap: 1.5rem;
+        grid-area: panel;
+      }
+
+      .controls {
+        display: grid;
+        gap: 0.5rem;
+      }
+
+      .actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.5rem;
+      }
+
+      .actions button {
+        background: none;
+        border: 1px solid var(--rule);
+        border-radius: 6px;
+        color: var(--ink);
+        cursor: pointer;
+        font: 700 0.875rem/1 var(--text-font);
+        padding: 0.5rem 0.75rem;
+      }
+
+      .actions button:hover {
+        border-color: var(--muted);
+      }
+
+      .actions button:focus-visible {
+        outline: 2px solid var(--link);
+        outline-offset: 2px;
+      }
+
+      .readout {
+        border-collapse: collapse;
+        font-variant-numeric: tabular-nums;
+        width: 100%;
+      }
+
+      .readout th,
+      .readout td {
+        border-bottom: 1px solid var(--rule);
+        padding: 0.375rem 0;
+        text-align: right;
+      }
+
+      .readout th:first-child {
+        text-align: left;
+      }
+
+      .readout thead th {
+        color: var(--muted);
+        font-size: 0.75rem;
+        font-weight: 700;
+      }
+
+      .readout .clt {
+        color: var(--curve);
+      }
+
+      .readout .simulated {
+        color: var(--mean);
+      }
+
+      .note {
+        color: var(--muted);
+        font-size: 0.875rem;
+        line-height: 1.5;
+        margin: 0;
+      }
+
+      /* Figure marks */
+      .axis line {
+        stroke: var(--muted);
+        stroke-width: 1;
+      }
+
+      .axis text,
+      .label {
+        fill: var(--muted);
+        font: 400 12px var(--text-font);
+      }
+
+      .label.title {
+        fill: var(--ink);
+        font-weight: 700;
+      }
+
+      .source-shape {
+        fill: var(--source);
+      }
+
+      .mu {
+        stroke: var(--ink);
+        stroke-dasharray: 4 4;
+        stroke-width: 1;
+      }
+
+      .bin {
+        fill: var(--mean);
+        opacity: 0.75;
+      }
+
+      .draw {
+        fill: var(--draw);
+      }
+
+      .sample-mean {
+        fill: var(--mean);
+        stroke: var(--paper);
+        stroke-width: 1.5;
+      }
+
+      .curve {
+        fill: none;
+        stroke: var(--curve);
+        stroke-width: 2.5;
+      }
+
+      .curve-label {
+        fill: var(--curve);
+        font: 700 12px var(--text-font);
+      }
+
+      .caption {
+        fill: var(--ink);
+        font: 400 13px var(--text-font);
+        font-variant-numeric: tabular-nums;
+      }
+
+      @media (max-width: 960px) {
+        #app-shell {
+          padding: 2.5rem 1rem 4rem;
+        }
+
+        section {
+          margin-top: 4rem;
+        }
+
+        .bench {
+          gap: 1.5rem;
+          grid-template-areas: "figure" "panel";
+          grid-template-columns: minmax(0, 1fr);
+        }
+      }
+
+      /* The figure scales to about half size on a phone, so its text grows to stay legible. */
+      @media (max-width: 600px) {
+        .axis text,
+        .label,
+        .curve-label {
+          font-size: 20px;
+        }
+
+        .caption {
+          font-size: 22px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main id="app-shell">
+      <p class="eyebrow">Probability · Lesson 18</p>
+
+      <div class="reading">
+        <marimo-cell name="introduction"></marimo-cell>
+        <marimo-cell name="theorem_statement"></marimo-cell>
+        <marimo-cell name="intuition"></marimo-cell>
+        <marimo-cell name="single_run_button"></marimo-cell>
+        <marimo-cell name="single_run"></marimo-cell>
+        <marimo-cell name="many_runs_intro"></marimo-cell>
+        <marimo-cell name="many_runs_button"></marimo-cell>
+      </div>
+      <div class="wide">
+        <marimo-cell name="many_runs"></marimo-cell>
+      </div>
+      <div class="reading">
+        <marimo-cell name="any_distribution"></marimo-cell>
+        <marimo-cell name="continuity_correction"></marimo-cell>
+      </div>
+
+      <section class="reading">
+        <marimo-cell name="examples_heading"></marimo-cell>
+        <marimo-cell name="dice_game"></marimo-cell>
+        <marimo-cell name="dice_game_figure"></marimo-cell>
+        <marimo-cell name="runtime_estimation"></marimo-cell>
+        <marimo-cell name="runtime_figure"></marimo-cell>
+      </section>
+
+      <section>
+        <div class="reading">
+          <marimo-cell name="explorer_heading"></marimo-cell>
+        </div>
+        <div class="bench">
+          <figure
+            class="machine"
+            aria-busy="true"
+            data-marimo-lens-inputs="samples-data"
+            data-marimo-lens-label="Sampling machine"
+            data-marimo-lens-detail="Each sample's draws fall from the source distribution to their mean, and the means build the histogram the CLT curve predicts."
+            data-marimo-lens-render-source='{"path":"index.html","symbol":"play"}'
+          >
+            <svg id="machine" viewBox="0 0 720 450" role="img" aria-labelledby="machine-title">
+              <title id="machine-title">Sampling machine</title>
+            </svg>
+          </figure>
+          <div class="panel">
+            <div class="controls">
+              <marimo-output value="distribution_type"></marimo-output>
+              <marimo-output value="sample_size"></marimo-output>
+              <marimo-output value="sim_count_slider"></marimo-output>
+            </div>
+            <div class="actions">
+              <button type="button" id="replay">Replay slowly</button>
+              <button type="button" id="skip">Skip to the end</button>
+            </div>
+            <table
+              class="readout"
+              data-marimo-lens-inputs="samples-data"
+              data-marimo-lens-label="CLT prediction and simulated sample means"
+              data-marimo-lens-render-source='{"path":"index.html","symbol":"drawReadout"}'
+            >
+              <thead>
+                <tr><th scope="col">Sample means</th><th scope="col" class="clt">CLT</th><th scope="col" class="simulated">Simulated</th></tr>
+              </thead>
+              <tbody>
+                <tr><th scope="row">Mean</th><td class="clt" id="clt-mean">–</td><td class="simulated" id="sim-mean">–</td></tr>
+                <tr><th scope="row">Std. deviation</th><td class="clt" id="clt-sd">–</td><td class="simulated" id="sim-sd">–</td></tr>
+              </tbody>
+            </table>
+            <p class="note" id="status" aria-live="polite"></p>
+          </div>
+          <div hidden>
+            <span id="samples-data" hidden mo-value="explorer_samples"></span>
+          </div>
+        </div>
+      </section>
+
+      <section class="reading">
+        <marimo-cell name="quiz"></marimo-cell>
+        <marimo-cell name="summary"></marimo-cell>
+      </section>
+    </main>
+    <script type="module">
+      /** Subscribe an explicit `mo-value` host to current values and later updates. */
+      const observeMarimoValue = (host, { onValue, onError = () => {} }) => {
+        const sync = (event) => onValue(event.detail.value);
+        const fail = (event) => onError(event.detail);
+        host.addEventListener("marimo-value-updated", sync);
+        host.addEventListener("marimo-value-error", fail);
+        if (host.dataset.marimoError !== undefined) {
+          onError({
+            selector: host.getAttribute("mo-value")?.trim() ?? "",
+            code: host.dataset.marimoErrorCode,
+            message: host.dataset.marimoError,
+            hint: host.dataset.marimoDiagnosticHint,
+          });
+        } else if (host.marimoValue !== undefined) {
+          onValue(host.marimoValue);
+        }
+        return () => {
+          host.removeEventListener("marimo-value-updated", sync);
+          host.removeEventListener("marimo-value-error", fail);
+        };
+      };
+
+      const SVG = "http://www.w3.org/2000/svg";
+      const $ = (selector) => document.querySelector(selector);
+      const svg = $("#machine");
+      const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
+
+      // Figure geometry, in viewBox units.
+      const LEFT = 8;
+      const RIGHT = 712;
+      const SOURCE = { top: 40, bottom: 150 };
+      const MEANS = { top: 230, bottom: 410 };
+
+      const make = (parent, tag, attributes = {}, text) => {
+        const element = document.createElementNS(SVG, tag);
+        for (const [name, value] of Object.entries(attributes)) {
+          element.setAttribute(name, value);
+        }
+        if (text !== undefined) element.textContent = text;
+        parent.append(element);
+        return element;
+      };
+
+      const clamp = (value, low, high) => Math.min(high, Math.max(low, value));
+      const ease = (t) => (t < 0.5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2);
+      const normalPdf = (x, mean, sd) =>
+        Math.exp(-0.5 * ((x - mean) / sd) ** 2) / (sd * Math.sqrt(2 * Math.PI));
+
+      // Enough decimals to show the spread: 0.501 for n = 30 uniforms, 1.00 for one exponential.
+      const decimals = (sd) => clamp(Math.ceil(-Math.log10(sd)) + 1, 2, 4);
+
+      const niceTicks = (low, high, count = 6) => {
+        const raw = (high - low) / count;
+        const power = 10 ** Math.floor(Math.log10(raw));
+        const step = [1, 2, 2.5, 5, 10].map((m) => m * power).find((s) => s >= raw);
+        const ticks = [];
+        for (let t = Math.ceil(low / step) * step; t <= high + step * 1e-9; t += step) {
+          ticks.push(Number(t.toFixed(10)));
+        }
+        return ticks;
+      };
+
+      /**
+       * Bin the sample means on the source's axis. Bins narrow with the CLT's
+       * standard deviation so the bell keeps its shape as it tightens. Means of
+       * discrete draws sit on a grid of step 1/n, so each bin holds whole grid
+       * points; otherwise empty bins would comb the histogram.
+       */
+      const makeBins = (data, low, high, sd) => {
+        const target = Math.min((high - low) / 48, sd / 4);
+        let width = target;
+        let start = low;
+        if (data.discrete) {
+          const points = Math.max(1, Math.round(target * data.n));
+          width = points / data.n;
+          start = data.support[0] - 0.5 / data.n;
+        }
+        const count = Math.ceil((high - start) / width);
+        return { start, width, counts: new Array(count).fill(0) };
+      };
+
+      const binOf = (bins, value) =>
+        clamp(Math.floor((value - bins.start) / bins.width), 0, bins.counts.length - 1);
+
+      /** Lay out the static parts of the figure for one value from the notebook. */
+      const layout = (data) => {
+        svg.querySelectorAll(":scope > :not(title)").forEach((node) => node.remove());
+        const sd = Math.sqrt(data.variance / data.n);
+        const step = data.discrete ? 1 : 0;
+        const low = data.support[0] - step / 2;
+        const high = data.support.at(-1) + step / 2;
+        const x = (value) => LEFT + ((value - low) / (high - low)) * (RIGHT - LEFT);
+
+        // Source distribution
+        const peak = Math.max(...data.density);
+        const ySource = (d) => SOURCE.bottom - (d / peak) * (SOURCE.bottom - SOURCE.top);
+        make(svg, "text", { class: "label title", x: LEFT, y: 18 }, `Source: ${data.name}`);
+        if (data.discrete) {
+          data.support.forEach((k, i) => {
+            const top = ySource(data.density[i]);
+            make(svg, "rect", {
+              class: "source-shape",
+              x: x(k - 0.3),
+              y: top,
+              width: x(k + 0.3) - x(k - 0.3),
+              height: SOURCE.bottom - top,
+            });
+          });
+        } else {
+          const points = data.support.map((v, i) => `${x(v)},${ySource(data.density[i])}`);
+          make(svg, "path", {
+            class: "source-shape",
+            d: `M${x(data.support[0])},${SOURCE.bottom}L${points.join("L")}L${x(data.support.at(-1))},${SOURCE.bottom}Z`,
+          });
+        }
+        make(svg, "line", { class: "axis", x1: LEFT, x2: RIGHT, y1: SOURCE.bottom, y2: SOURCE.bottom });
+
+        // Sample means
+        make(svg, "text", { class: "label title", x: LEFT, y: MEANS.top - 12 }, `Means of n = ${data.n} draws`);
+        const bins = makeBins(data, low, high, sd);
+        const bars = bins.counts.map((_, i) =>
+          make(svg, "rect", {
+            class: "bin",
+            x: x(bins.start + i * bins.width) + 0.5,
+            width: Math.max(0.5, x(bins.start + bins.width) - x(bins.start) - 1),
+            y: MEANS.bottom,
+            height: 0,
+          }),
+        );
+        const axis = make(svg, "g", { class: "axis" });
+        make(axis, "line", { x1: LEFT, x2: RIGHT, y1: MEANS.bottom, y2: MEANS.bottom });
+        for (const tick of niceTicks(low, high)) {
+          make(axis, "line", { x1: x(tick), x2: x(tick), y1: MEANS.bottom, y2: MEANS.bottom + 5 });
+          make(axis, "text", { x: x(tick), y: MEANS.bottom + 22, "text-anchor": "middle" }, tick);
+        }
+
+        // The population mean runs through both panels.
+        make(svg, "line", { class: "mu", x1: x(data.mean), x2: x(data.mean), y1: SOURCE.top - 6, y2: MEANS.bottom });
+        make(svg, "text", { class: "label", x: x(data.mean) + 6, y: SOURCE.top }, "μ");
+
+        // The CLT curve: Normal(μ, σ²/n), on the same density scale as the bars.
+        const total = data.sample_means.length;
+        const curvePeak = normalPdf(data.mean, data.mean, sd);
+        const finalCounts = [...bins.counts];
+        for (const m of data.sample_means) finalCounts[binOf(bins, m)] += 1;
+        const histPeak = Math.max(...finalCounts) / (total * bins.width);
+        const yScale = (MEANS.bottom - MEANS.top) / (1.05 * Math.max(curvePeak, histPeak));
+        const curvePoints = [];
+        for (let i = 0; i <= 240; i += 1) {
+          const v = low + ((high - low) * i) / 240;
+          curvePoints.push(`${x(v).toFixed(1)},${(MEANS.bottom - normalPdf(v, data.mean, sd) * yScale).toFixed(1)}`);
+        }
+        const curve = make(svg, "path", { class: "curve", d: `M${curvePoints.join("L")}` });
+        const curveLength = curve.getTotalLength();
+        curve.style.strokeDasharray = curveLength;
+        curve.style.strokeDashoffset = curveLength;
+        const curveLabel = make(
+          svg,
+          "text",
+          {
+            class: "curve-label",
+            y: MEANS.bottom - curvePeak * yScale * 0.62,
+            opacity: 0,
+          },
+          "CLT: Normal(μ, σ²/n)",
+        );
+        // Right of the curve's shoulder, kept inside the figure at any text size.
+        curveLabel.setAttribute(
+          "x",
+          clamp(x(data.mean + sd) + 8, LEFT, RIGHT - curveLabel.getBBox().width),
+        );
+
+        const caption = make(svg, "text", { class: "caption", x: RIGHT, y: 192, "text-anchor": "end" });
+        const landed = make(svg, "g");
+        const layer = make(svg, "g");
+        // While the first samples play, each mean stays as a dot stacked in its
+        // bin, because one sample in a histogram scaled for all of them is
+        // barely a pixel tall.
+        const dotSize = clamp(x(bins.start + bins.width) - x(bins.start), 4, 10);
+        return { x, bins, bars, total, yScale, curve, curveLength, curveLabel, caption, landed, layer, dotSize, sd };
+      };
+
+      const drawBars = (figure) => {
+        const { bins, bars, total, yScale } = figure;
+        bins.counts.forEach((count, i) => {
+          const height = (count / (total * bins.width)) * yScale;
+          bars[i].setAttribute("y", MEANS.bottom - height);
+          bars[i].setAttribute("height", height);
+        });
+      };
+
+      const drawReadout = (data, sd) => {
+        const d = decimals(sd);
+        $("#clt-mean").textContent = data.mean.toFixed(d);
+        $("#clt-sd").textContent = sd.toFixed(d);
+        $("#sim-mean").textContent = data.observed_mean.toFixed(d);
+        $("#sim-sd").textContent = data.observed_sd.toFixed(d);
+      };
+
+      const finish = (data, figure) => {
+        figure.layer.replaceChildren();
+        figure.landed.replaceChildren();
+        figure.bins.counts.fill(0);
+        for (const m of data.sample_means) figure.bins.counts[binOf(figure.bins, m)] += 1;
+        drawBars(figure);
+        figure.curve.style.strokeDashoffset = 0;
+        figure.curveLabel.setAttribute("opacity", 1);
+        figure.caption.textContent = "";
+        drawReadout(data, figure.sd);
+        $("#status").textContent =
+          `${data.sample_means.length.toLocaleString()} sample means of n = ${data.n} draws from ${data.name}.`;
+        $("#machine-title").textContent =
+          `Histogram of ${data.sample_means.length} sample means of ${data.n} draws from ${data.name}, ` +
+          `under the CLT's normal curve with mean ${data.mean.toFixed(3)} and standard deviation ${figure.sd.toFixed(3)}.`;
+      };
+
+      // One timeline at a time. A newer value or a button press cancels it.
+      let run = 0;
+      const frames = (duration, step) =>
+        new Promise((resolve, reject) => {
+          const id = run;
+          const begin = performance.now();
+          const tick = (now) => {
+            if (id !== run) return reject(new Error("cancelled"));
+            const t = clamp((now - begin) / duration, 0, 1);
+            step(ease(t));
+            if (t < 1) requestAnimationFrame(tick);
+            else resolve();
+          };
+          requestAnimationFrame(tick);
+        });
+
+      /**
+       * Play the sampling machine. Each of the first samples shows its n draws
+       * on the source, slides them to their mean, and drops the mean into its
+       * bin, faster each time. Then the remaining means pour in and the CLT
+       * curve draws over the histogram. A control change draws its final state
+       * at once, so comparing settings stays quick.
+       */
+      const play = async (data, figure, slow) => {
+        run += 1;
+        const { x, bins, layer, landed, caption, dotSize } = figure;
+        const stacks = new Array(bins.counts.length).fill(0);
+        bins.counts.fill(0);
+        drawBars(figure);
+        if (!slow || reducedMotion.matches) return finish(data, figure);
+        for (const id of ["#clt-mean", "#clt-sd", "#sim-mean", "#sim-sd"]) $(id).textContent = "–";
+        $("#status").textContent = "";
+        const shown = data.first_samples.length;
+        const radius = data.n > 30 ? 2.5 : 3.5;
+        try {
+          for (let s = 0; s < shown; s += 1) {
+            const speed = Math.max(0.1, 0.8 ** s);
+            const draws = data.first_samples[s];
+            const mean = data.sample_means[s];
+            caption.textContent = `Sample ${s + 1}: ${data.n} draws, mean ${mean.toFixed(decimals(figure.sd))}`;
+            const dots = draws.map((v, i) => {
+              // Spread the draws over the source's height so equal values stay visible.
+              const y = SOURCE.top + 10 + (((i * 37) % 23) / 23) * (SOURCE.bottom - SOURCE.top - 20);
+              const dot = make(layer, "circle", { class: "draw", r: radius, cx: x(v), cy: y, opacity: 0 });
+              return { from: [x(v), y], dot };
+            });
+            await frames(260 * speed, (t) => dots.forEach(({ dot }) => dot.setAttribute("opacity", t)));
+            const target = [x(mean), (SOURCE.bottom + MEANS.top) / 2 - 10];
+            await frames(420 * speed, (t) =>
+              dots.forEach(({ from, dot }) => {
+                dot.setAttribute("cx", from[0] + (target[0] - from[0]) * t);
+                dot.setAttribute("cy", from[1] + (target[1] - from[1]) * t);
+              }),
+            );
+            layer.replaceChildren();
+            const bin = binOf(bins, mean);
+            const landing = MEANS.bottom - (stacks[bin] + 0.5) * dotSize;
+            const drop = make(landed, "circle", {
+              class: "sample-mean",
+              r: dotSize / 2,
+              cx: x(bins.start + (bin + 0.5) * bins.width),
+              cy: target[1],
+            });
+            layer.replaceChildren();
+            await frames(360 * speed, (t) => drop.setAttribute("cy", target[1] + (landing - target[1]) * t));
+            stacks[bin] += 1;
+            bins.counts[bin] += 1;
+          }
+          caption.textContent = "";
+          const rest = data.sample_means.slice(shown);
+          let poured = 0;
+          await frames(1600, (t) => {
+            landed.setAttribute("opacity", 1 - clamp(t * 3, 0, 1));
+            const until = Math.round(t * rest.length);
+            for (; poured < until; poured += 1) bins.counts[binOf(bins, rest[poured])] += 1;
+            drawBars(figure);
+          });
+          await frames(700, (t) => {
+            figure.curve.style.strokeDashoffset = figure.curveLength * (1 - t);
+            figure.curveLabel.setAttribute("opacity", t);
+          });
+          finish(data, figure);
+        } catch {
+          // A newer run took over.
+        }
+      };
+
+      let data;
+      let figure;
+      const start = (slow) => {
+        if (!data) return;
+        figure = layout(data);
+        $(".machine").setAttribute("aria-busy", "false");
+        play(data, figure, slow);
+      };
+
+      $("#replay").addEventListener("click", () => start(true));
+      $("#skip").addEventListener("click", () => {
+        if (!figure) return;
+        run += 1;
+        finish(data, figure);
+      });
+
+      // The machine plays the first time it scrolls into view. Later values
+      // come from moving a control and show their result at once.
+      let visible = false;
+      let introduced = false;
+      const show = () => {
+        if (!data || !visible) return;
+        start(!introduced);
+        introduced = true;
+      };
+      const onScreen = new IntersectionObserver(
+        ([entry]) => {
+          if (!entry.isIntersecting) return;
+          visible = true;
+          onScreen.disconnect();
+          show();
+        },
+        { threshold: 0.4 },
+      );
+      onScreen.observe($(".machine"));
+
+      const stop = observeMarimoValue($("#samples-data"), {
+        onValue: (value) => {
+          data = value;
+          show();
+        },
+        onError: (error) => {
+          $("#status").textContent = `The explorer is unavailable: ${error.message ?? "no samples"}.`;
+        },
+      });
+      window.addEventListener("pagehide", stop, { once: true });
+
+      $("#app-shell").setAttribute("data-ready", "");
+    </script>
+  </body>
+</html>

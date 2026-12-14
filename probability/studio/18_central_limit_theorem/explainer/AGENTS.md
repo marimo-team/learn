@@ -1,0 +1,188 @@
+# HTML starter instructions
+
+Follow the `marimo-studio` skill for notebook ownership, projection selection,
+view lifecycle, and validation. This file covers the browser-native project
+supplied by this starter.
+
+## Project intent
+
+Keep this section current with the user's audience, analytical goal, concrete
+project details, aesthetic direction, interaction priorities, and approved
+library or framework preferences. Preserve decisions that should guide later
+agents.
+
+- Audience: students working through the marimo learn probability course.
+- Point of view: a sample mean is one number made from n draws, and many of
+  them pile up into a bell. The explorer shows that process, not only its
+  result.
+- Layout: the notebook's Markdown in reading order, with its own outputs. The
+  Interactive CLT Explorer section replaces the notebook's static figure with a
+  sampling machine beside the notebook's controls and a CLT-versus-simulated
+  readout. Narrow screens put the machine first.
+- Interaction: the machine plays slowly the first time it scrolls into view.
+  Each of the first samples shows its n draws on the source distribution,
+  slides them to their mean, and drops the mean into a dot stack. Then the
+  remaining means pour into the histogram and the curve Normal(μ, σ²/n) draws
+  over it. A control change shows its final state at once, so comparing
+  settings stays quick. The notebook's slider sends its value when a drag ends,
+  not during it. Replay and Skip are view state. Reduced motion shows the final
+  state.
+- Axis: the source and the sample means share one x-axis, so the histogram
+  visibly narrows as n grows. Bins narrow with σ/√n, and for discrete sources
+  each bin holds whole points of the 1/n grid the means sit on.
+- Data: every number comes from the notebook. `explorer_samples` holds the
+  source's exact density, the first samples' draws, every sample mean, and
+  their observed mean and standard deviation. The notebook's
+  `explorer_distribution` cell defines the four distributions once for both
+  the notebook's figure and the view.
+- Design: marimo's DESIGN.md tokens, PT Sans text and Lora headings, as in the
+  Bayes' theorem view. Teal for sample means, orange for the CLT.
+
+## Use the supplied Studio integration
+
+`index.html` starts with one `<marimo-cell>` host for each enabled notebook cell
+that may display output, including literal Markdown. Keep, reorder, group, or
+replace those hosts as the page design develops. Their generated names remain
+stable Studio targets for the notebook cells.
+
+The starter defines `observeMarimoValue` inside the `index.html` module script.
+Keep it inline or move it to a JavaScript file referenced directly from the
+entry document. Use it when page JavaScript consumes a notebook value or eager
+dataframe. Keep the corresponding `mo-value` host in authored HTML so Studio
+can inspect and authorize its selector. Group hosts that only feed page code in
+a hidden container. Lens selects the parent of a hidden host, so a host placed
+directly in `#app-shell` makes the whole page one selection target.
+
+```html
+<div hidden>
+  <span id="rows-data" hidden mo-value="rows"></span>
+</div>
+```
+
+```js
+const source = document.querySelector("#rows-data");
+if (source) {
+  const stop = observeMarimoValue(source, {
+    onValue: (rows) => renderRows(rows),
+    onError: (error) => renderError(error.message),
+  });
+  window.addEventListener("pagehide", stop, { once: true });
+}
+```
+
+Eager dataframes arrive as a shared Flechette `Table`. Use
+[https://github.com/uwdata/flechette](https://github.com/uwdata/flechette) as
+the table API reference. Treat the table as immutable. Keep data columnar with
+`getChild()`, `select()`, and `toColumns()`. Call `toArray()` when browser code
+needs row objects.
+
+## Add dependencies
+
+Add a browser dependency by referencing its URL from `index.html`, with a
+`<script src>` tag or an `import` statement in a module script. Studio publishes
+the page as written, so the next build picks up the new URL.
+
+`index.html` loads two pinned browser dependencies from jsDelivr:
+
+- [UnoCSS runtime](https://unocss.dev/integrations/runtime) with its default
+  Wind3 preset. Use utility classes directly in authored HTML. The
+  runtime observes DOM changes and generates matching styles in the browser.
+- [Iconify Icon web component](https://iconify.design/docs/iconify-icon/).
+  Add named icons with the registered `iconify-icon` element:
+
+```html
+<button type="button" class="inline-flex items-center gap-2">
+  <iconify-icon inline icon="lucide:download" aria-hidden="true"></iconify-icon>
+  Download
+</button>
+```
+
+The scripts and Iconify API requests require browser network access. Configure
+the hosting content security policy with `script-src` access to jsDelivr,
+`connect-src` access to the configured Iconify API, and `style-src` permission
+for the inline `<style>` element generated by UnoCSS. The style rule typically
+requires `'unsafe-inline'`. Use precompiled project CSS when the hosting policy
+permits only nonce or hash styles. Update the pinned URL and its integrity hash
+together when changing either dependency.
+
+Use these small defaults before adding another styling or icon dependency:
+
+- Compose ordinary layout, spacing, responsive behavior, typography, borders,
+  and states with UnoCSS utilities in the HTML.
+- Keep authored CSS for the view's tokens, projection variables, complex
+  selectors, data visualizations, keyframes, and print behavior.
+- Use Iconify for interface icons. Keep repeated SVG markup and decorative
+  Unicode characters out of controls. Keep a visible label or an accessible
+  name on interactive controls.
+
+Aim for a short stylesheet whose remaining rules express the view's own visual
+system. Avoid copying utility-equivalent declarations into large selector
+blocks.
+
+Import browser-ready ESM modules at the top of the module script. Prefer a
+versioned URL for maintained project source:
+
+```js
+import * as d3 from "https://cdn.jsdelivr.net/npm/d3@7/+esm";
+```
+
+Remote modules require browser network access and a hosting content security
+policy that allows the selected CDN. Keep all dependency origins explicit and
+prefer versioned imports when the same source must rebuild consistently.
+
+## Work within the HTML project
+
+- Keep the document structure and projection hosts in `index.html`.
+- Keep styles and browser behavior inline for a compact page, or reference CSS
+  through `<link rel="stylesheet">` and JavaScript through `<script src>`
+  directly from `index.html`. Studio copies these exact `.css`, `.js`, and
+  `.mjs` source files into the browser artifact.
+- Keep each direct source as a leaf file. Bundle or inline local CSS `url()` and
+  `@import` dependencies and local JavaScript imports or re-exports. Explicit
+  HTTPS, data, and fragment references remain available.
+- Leave `<base href>` out of the entry document. HTTP and HTTPS dependency URLs
+  need `//` and a host.
+- Choose a provider that builds the JavaScript module graph for import maps,
+  computed imports, and source-phase imports.
+- Keep direct JavaScript within the pinned parser's accepted grammar. Inspection
+  fails closed when it cannot establish the dependency boundary.
+- End `break` and `continue` with `;` when another statement follows. The pinned
+  grammar rejects a following regex statement when automatic semicolon
+  insertion separates it from the restricted statement.
+- The pinned grammar rejects import attributes on re-export statements. Import
+  the remote module with its attributes, then use
+  `export { value as default }` to preserve a default re-export. Enumerate named
+  exports or choose a graph-building provider for a wildcard re-export.
+- Keep projection hosts inside `#app-shell`.
+- Inline project-owned images and fonts with the document. External HTTP URLs
+  and `data:` URLs remain available.
+- Use browser APIs for focused interaction. Choose the React or Svelte starter
+  when the page needs component compilation, a local import graph, or separate
+  browser assets.
+
+Studio publishes the entry document and its declared local sources after
+validating the HTML and projection hosts. Treat the built artifact as the
+acceptance boundary for the page.
+
+## Link custom results to notebook inputs
+
+Keep projection hosts explicit in authored source. Custom regions need every
+kernel input, a readable label, and a rendering-source reference such as
+`{"path":"index.html"}`. Keep these attributes on authored elements outside
+native output subtrees. Follow the installed Studio skill's
+`references/projections.md` for the shared contract:
+
+```python
+import marimo_studio
+
+print(marimo_studio.agent.skill().file("references/projections.md").read_text())
+```
+
+## Maintain project ignore rules
+
+You own this view project's `.gitignore`. When adding libraries, extensions, or
+build tools, ignore their generated files, caches, local configuration, and
+secrets. Keep authored source, dependency manifests, and lockfiles tracked.
+Studio keeps its own build state and lock files out of Git. Check
+`git status --short --ignored` after running new tooling and update the view's
+ignore rules before committing.
