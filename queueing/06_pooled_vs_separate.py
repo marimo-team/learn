@@ -54,12 +54,12 @@ def _(mo):
     mo.md(r"""
     ## Implementation
 
-    This tutorial explores this finding using two simulations run with identical random seeds:
+    Both simulations replay the same customers. Each customer draws an arrival gap and a service time before joining a line. A separate random number generator handles the choice of line, so that choice cannot change who arrives next or how much service they need.
 
     1. Pooled: `Resource(capacity=2)` with one arrival stream. The resource grants access to whichever capacity slot is free.
-    2. Separate: two `Resource(capacity=1)` instances. Arrivals call `random.choice` to pick a server and cannot switch even if it is slower.
+    2. Separate: two `Resource(capacity=1)` instances. Arrivals pick a server at random and cannot switch even if it is slower.
 
-    The mean sojourn time is collected across a sweep of utilization levels $\rho$.
+    At each utilization $\rho$, we average the time from arrival to departure for customers who finish during the simulation. Someone who finishes in one system may still be waiting or in service in the other.
     """)
     return
 
@@ -67,7 +67,7 @@ def _(mo):
 @app.cell(hide_code=True)
 def _(mo):
     sim_time_slider = mo.ui.slider(
-        start=0,
+        start=1_000,
         stop=100_000,
         step=1_000,
         value=20_000,
@@ -111,23 +111,34 @@ def _(arrival_rate_slider, seed_input, sim_time_slider):
 
 
 @app.cell
-def _(Process, SERVICE_RATE, random):
+def _(SEED, SERVICE_RATE, random):
+    def customers(arrival_rate):
+        rng = random.Random(SEED)
+        while True:
+            yield rng.expovariate(arrival_rate), rng.expovariate(SERVICE_RATE)
+
+    return (customers,)
+
+
+@app.cell
+def _(Process):
     class Customer(Process):
-        def init(self, server, sojourn_times):
+        def init(self, server, duration, sojourn_times):
             self.server = server
+            self.duration = duration
             self.sojourn_times = sojourn_times
 
         async def run(self):
             arrival = self.now
             async with self.server:
-                await self.timeout(random.expovariate(SERVICE_RATE))
+                await self.timeout(self.duration)
             self.sojourn_times.append(self.now - arrival)
 
     return (Customer,)
 
 
 @app.cell
-def _(Customer, Process, random):
+def _(Customer, Process, customers):
     class PooledArrivals(Process):
         def init(self, arrival_rate, server, sojourn_times):
             self.arrival_rate = arrival_rate
@@ -135,15 +146,15 @@ def _(Customer, Process, random):
             self.sojourn_times = sojourn_times
 
         async def run(self):
-            while True:
-                await self.timeout(random.expovariate(self.arrival_rate))
-                Customer(self._env, self.server, self.sojourn_times)
+            for gap, duration in customers(self.arrival_rate):
+                await self.timeout(gap)
+                Customer(self._env, self.server, duration, self.sojourn_times)
 
     return (PooledArrivals,)
 
 
 @app.cell
-def _(Customer, Process, random):
+def _(Customer, Process, SEED, customers, random):
     class SeparateArrivals(Process):
         def init(self, arrival_rate, servers, sojourn_times):
             self.arrival_rate = arrival_rate
@@ -151,12 +162,22 @@ def _(Customer, Process, random):
             self.sojourn_times = sojourn_times
 
         async def run(self):
-            while True:
-                await self.timeout(random.expovariate(self.arrival_rate))
-                server = random.choice(self.servers)
-                Customer(self._env, server, self.sojourn_times)
+            routing = random.Random(f"routing-{SEED}")
+            for gap, duration in customers(self.arrival_rate):
+                await self.timeout(gap)
+                server = routing.choice(self.servers)
+                Customer(self._env, server, duration, self.sojourn_times)
 
     return (SeparateArrivals,)
+
+
+@app.cell
+def _(mo, statistics):
+    def mean_completed(times):
+        mo.stop(not times, mo.md("No customers finished. Increase the simulation time."))
+        return statistics.mean(times)
+
+    return (mean_completed,)
 
 
 @app.cell
@@ -166,19 +187,16 @@ def _(
     N_SERVERS,
     PooledArrivals,
     Resource,
-    SEED,
     SIM_TIME,
-    random,
-    statistics,
+    mean_completed,
 ):
     def run_pooled(arrival_rate=ARRIVAL_RATE):
-        random.seed(SEED)
         sojourn_times = []
         env = Environment()
         shared_server = Resource(env, capacity=N_SERVERS)
         PooledArrivals(env, arrival_rate, shared_server, sojourn_times)
         env.run(until=SIM_TIME)
-        return statistics.mean(sojourn_times)
+        return mean_completed(sojourn_times)
 
     return (run_pooled,)
 
@@ -189,20 +207,17 @@ def _(
     Environment,
     N_SERVERS,
     Resource,
-    SEED,
     SIM_TIME,
     SeparateArrivals,
-    random,
-    statistics,
+    mean_completed,
 ):
     def run_separate(arrival_rate=ARRIVAL_RATE):
-        random.seed(SEED)
         sojourn_times = []
         env = Environment()
         servers = [Resource(env, capacity=1) for _ in range(N_SERVERS)]
         SeparateArrivals(env, arrival_rate, servers, sojourn_times)
         env.run(until=SIM_TIME)
-        return statistics.mean(sojourn_times)
+        return mean_completed(sojourn_times)
 
     return (run_separate,)
 
@@ -232,7 +247,7 @@ def _(N_SERVERS, RHO, SERVICE_RATE, mo, pooled_W, separate_W):
     {N_SERVERS} servers, service rate {SERVICE_RATE}, utilisation ρ = {RHO:.2f}
 
     At ρ = {RHO:.2f}: pooled W = {pooled_W:.3f}, separate W = {separate_W:.3f}
-    — separate queues are **{separate_W / pooled_W:.2f}×** slower
+    — ratio of separate to pooled means **{separate_W / pooled_W:.2f}**
     """)
     return
 
